@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { get, set, useStore } from '../state/store'
+import { get, toast, useStore, type Collection, type SavedItem } from '../state/store'
 import { addGlint, addImage, addPattern, addShape, addText, dropBefore, patch, pathTo, selectNode, SHAPES } from '../state/commands'
-import { openScene, snapshot } from '../state/project'
+import { copyProject, openSaved, removeSaved, renameSaved, saveBackup, openProjectFile, snapshot } from '../state/project'
 import { renderScene, resolve, worldBounds } from '../engine/render'
 import { ctx2d } from '../engine/canvas'
 import { Btn, I, Icon } from './controls'
@@ -37,15 +37,31 @@ function Item({ id, depth }: { id: string; depth: number }) {
     {n.children && open && <ul role="group">{[...n.children].reverse().map(c => <Item key={c} id={c} depth={depth + 1} />)}</ul>}
   </li>
 }
+const when = (at: number) => { const m = Math.round((Date.now() - at) / 60000); return m < 1 ? 'Az önce' : m < 60 ? `${m} dk önce` : new Date(at).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) }
+function Card({ kind, i }: { kind: Collection; i: SavedItem }) {
+  const cur = useStore(s => kind === 'projects' && s.projectId === i.id), [edit, setEdit] = useState(false), what = kind === 'projects' ? 'proje' : 'kayıt'
+  const end = (v: string) => { setEdit(false); if (v.trim() && v.trim() !== i.name) renameSaved(kind, i, v.trim()) }
+  return <div className={cur ? 'cur' : ''} data-saved={i.id}><button type="button" title={`${i.name}: aç`} onClick={() => void openSaved(kind, i).catch(e => toast((e as Error).message, 'error'))}><img src={i.thumb} alt="" />{!edit && <b>{i.name}</b>}<small>{cur ? 'Açık • ' : ''}{when(i.at)}</small></button>
+    {edit && <input autoFocus aria-label="Kayıt adı" defaultValue={i.name} onBlur={e => end(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLElement).blur(); if (e.key === 'Escape') setEdit(false) }} />}
+    <div className="acts"><Btn icon="M4 20h4L19 9l-4-4L4 16z" label={`${i.name}: adını değiştir`} onClick={() => setEdit(true)} />{kind === 'projects' && <Btn icon={I.copy} label={`${i.name}: kopyala`} onClick={() => void copyProject(i)} />}<Btn icon={I.trash} label={`${i.name}: sil`} onClick={() => { if (confirm(`“${i.name}” silinsin mi? Bu ${what} geri getirilemez.`)) void removeSaved(kind, i) }} /></div></div>
+}
+function Saved() {
+  const lists = { projects: useStore(s => s.projects), templates: useStore(s => s.templates), exports: useStore(s => s.exports) }, [q, setQ] = useState(''), file = useRef<HTMLInputElement>(null), f = q.trim().toLocaleLowerCase('tr-TR')
+  const list = (kind: Collection, empty: string) => { const l = lists[kind].filter(i => !f || i.name.toLocaleLowerCase('tr-TR').includes(f)); return l.length ? <div className="saved" data-list={kind}>{l.map(i => <Card key={i.id} kind={kind} i={i} />)}</div> : <p className="mut">{f ? 'Eşleşen kayıt yok.' : empty}</p> }
+  return <><div className="pad find"><input type="search" aria-label="Kayıtlarda ara" placeholder="Kayıtlarda ara" value={q} onChange={e => setQ(e.target.value)} /></div>
+    <div className="cap pad">Son çalışmalar</div>{list('projects', 'İlk değişikliğinde proje burada otomatik kaydedilir.')}
+    <div className="cap pad">Şablonlar<button type="button" className="link" onClick={() => void snapshot('templates')}>Tasarımı şablon yap</button></div>{list('templates', 'Beğendiğin tasarımı şablon olarak kaydet.')}
+    <div className="cap pad">Son indirilenler</div>{list('exports', 'İndirdiğin her görselin düzenlenebilir hâli burada durur.')}
+    <div className="cap pad">Yedek</div><p className="mut">Kayıtlar yalnız bu tarayıcıda durur. Başka cihaza taşımak için yedek al. Yedek dosyası şifresizdir.</p><div className="inline pad"><button type="button" className="btn text" onClick={() => void saveBackup()}>Tümünü yedekle</button><button type="button" className="btn text" onClick={() => file.current?.click()}>Yedek yükle…</button></div><input ref={file} hidden type="file" data-testid="open-backup" accept=".safeyedek,.safeproje,.zip" onChange={e => { const x = e.target.files?.[0]; if (x) void openProjectFile(x); e.target.value = '' }} /></>
+}
 export function Layers() {
-  const root = useStore(s => s.scene.root), templates = useStore(s => s.templates), projects = useStore(s => s.projects), [tab, setTab] = useState<'layers' | 'saved'>('layers'), [add, setAdd] = useState(false), file = useRef<HTMLInputElement>(null)
+  const root = useStore(s => s.scene.root), [tab, setTab] = useState<'layers' | 'saved'>('layers'), [add, setAdd] = useState(false), file = useRef<HTMLInputElement>(null)
   const go = (f: () => void) => () => { f(); setAdd(false) }
-  const saved = (kind: 'templates' | 'projects', l: typeof templates) => l.length ? <div className="saved">{l.map(t => <div key={t.id}><button type="button" onClick={async () => { await snapshot('projects'); await openScene(t.name, t.scene) }}><img src={t.thumb} alt="" /><b>{t.name}</b><small>{new Date(t.at).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}</small></button><Btn icon={I.trash} label={`${t.name} kaydını sil`} onClick={() => set(s => ({ [kind]: s[kind].filter(x => x.id !== t.id) } as never))} /></div>)}</div> : <p className="mut">{kind === 'templates' ? 'Henüz şablon yok. Beğendiğin tasarımı şablon olarak kaydet.' : 'Yeni proje açtığında öncekiler burada saklanır.'}</p>
   return <aside className="left" aria-label="Katmanlar">
-    <div className="tabs"><button type="button" className={tab === 'layers' ? 'on' : ''} onClick={() => setTab('layers')}>Katmanlar</button><button type="button" className={tab === 'saved' ? 'on' : ''} onClick={() => setTab('saved')}>Kayıtlı</button><span className="grow" />
+    <div className="tabs"><button type="button" className={tab === 'layers' ? 'on' : ''} onClick={() => setTab('layers')}>Katmanlar</button><button type="button" className={tab === 'saved' ? 'on' : ''} onClick={() => setTab('saved')}>Projeler</button><span className="grow" />
       <div className="menuw"><Btn icon={I.plus} label="Öğe ekle" active={add} onClick={() => setAdd(!add)} />{add && <div className="menu" role="menu"><button type="button" onClick={go(addText)}>Metin</button><button type="button" onClick={go(() => file.current?.click())}>Görsel veya SVG…</button><hr />{(Object.keys(SHAPES) as (keyof typeof SHAPES)[]).map(k => <button type="button" key={k} onClick={go(() => addShape(k))}>{SHAPES[k][0]}</button>)}<hr /><button type="button" onClick={go(addGlint)}>Parıltı</button><button type="button" onClick={go(() => addPattern('rays'))}>Arka plan deseni</button></div>}</div></div>
     <input ref={file} type="file" hidden accept=".png,.jpg,.jpeg,.webp,.svg,image/*" data-testid="add-image" onChange={e => { const f = e.target.files?.[0]; if (f) void addImage(f); e.target.value = '' }} />
     <div className="scroll">{tab === 'layers' ? <ul role="tree" className="tree">{[...root].reverse().map(i => <Item key={i} id={i} depth={0} />)}</ul>
-      : <><div className="cap pad">Şablonlar<button type="button" className="link" onClick={() => void snapshot('templates')}>Tasarımı şablon yap</button></div>{saved('templates', templates)}<div className="cap pad">Projeler<button type="button" className="link" onClick={() => void snapshot('projects')}>Kopya sakla</button></div>{saved('projects', projects)}</>}</div>
+      : <Saved />}</div>
   </aside>
 }

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import fs from 'node:fs'
-import { inkOf, jpgSize, open, pixels, same, pngSize, save, scene, state, unzip } from './helpers'
+import { enter, inkOf, jpgSize, open, pixels, same, pngSize, save, scene, state, unzip } from './helpers'
 test('PNG ve JPG gerçek boyutta; yakınlaştırma çıktıyı değiştirmez', async ({ page }) => {
   await open(page); await page.getByRole('button', { name: 'Yakınlaştır', exact: true }).click(); await page.getByTestId('export').click(); await page.getByTestId('export-preview').waitFor()
   const j = await save(page, () => page.getByTestId('download').click()); expect(j.name).toMatch(/\.jpg$/); expect(jpgSize(j.data)).toEqual([1110, 750])
@@ -40,9 +40,9 @@ test('kaydet ve yeniden aç; taşınabilir proje boş profilde aynı görünür'
   await page.getByTestId('add-image').setInputFiles({ name: 'rozet.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60" onload="alert(1)"><script>alert(2)</script><image href="https://x.test/a.png"/><rect width="100" height="60" rx="9" fill="#0a7"/></svg>') })
   await expect.poll(async () => (await state(page, 'selection')).length).toBe(1); await page.waitForTimeout(300)
   await page.evaluate(() => { const C = window.SA.commands; C.applyPack(C.PACKS[2]); C.patchP(['stripe-lower-right-a'], { stops: [{ at: 0, color: '#FF00AA' }, { at: 1, color: '#FFFFFF' }] }) })
-  await page.waitForTimeout(400); const a = await pixels(page); await page.waitForTimeout(900); await page.reload(); await expect(page.getByTestId('stage')).toBeVisible({ timeout: 30000 }); same(await pixels(page), a)
+  await page.waitForTimeout(400); const a = await pixels(page); await page.waitForTimeout(900); await page.reload(); await enter(page); same(await pixels(page), a)
   await page.getByTestId('project-menu').click(); const f = await save(page, () => page.getByRole('button', { name: 'Proje dosyasını indir' }).click()), z = unzip(f.data), svg = Object.entries(z).find(([k]) => k.startsWith('assets/'))!; expect(Buffer.from(svg[1]).toString()).not.toMatch(/script|onload|x\.test/)
-  const ctx = await browser.newContext(), q = await ctx.newPage(); await q.goto(page.url()); await expect(q.getByTestId('stage')).toBeVisible({ timeout: 30000 }); await q.getByTestId('open-project').setInputFiles({ name: 'p.safeproje', mimeType: 'application/zip', buffer: f.data }); await expect(q.getByText(/açıldı\. Önceki/)).toBeVisible(); same(await pixels(q), a); await ctx.close()
+  const ctx = await browser.newContext(), q = await ctx.newPage(); await q.goto(page.url()); await enter(q); await q.getByTestId('open-project').setInputFiles({ name: 'p.safeproje', mimeType: 'application/zip', buffer: f.data }); await expect(q.getByText(/açıldı\. Önceki/)).toBeVisible(); same(await pixels(q), a); await ctx.close()
 })
 test('galeri 10 ile sınırlı, WebP dönüşür, 11 varyant bağımsız', async ({ page }) => {
   await open(page); const files = await page.evaluate(async () => { const c = document.createElement('canvas'); c.width = 80; c.height = 60; c.getContext('2d')!.fillRect(0, 0, 40, 60); return c.toDataURL('image/png').split(',')[1] }); void files
@@ -58,7 +58,7 @@ test('galeri 10 ile sınırlı, WebP dönüşür, 11 varyant bağımsız', async
 test('profil geçişi hiçbir şeyi silmez; dönüş seçenekleri ve uyarılar', async ({ page }) => {
   await open(page); const a = await pixels(page); await page.getByRole('radio', { name: 'Serbest' }).first().click(); same(await pixels(page), a); await page.evaluate(() => window.SA.commands.resize(900, 900)); const b = await pixels(page)
   await page.getByRole('radio', { name: 'İtemSatış • Steam' }).click(); await page.getByRole('button', { name: /Mevcut boyutu koru/ }).click(); same(await pixels(page), b); await page.getByRole('button', { name: 'İlan', exact: true }).click(); await expect(page.locator('[data-check=dimensions]')).toContainText('Öneri')
-  await page.getByRole('radio', { name: 'Serbest' }).first().click(); await page.getByRole('radio', { name: 'İtemSatış • Steam' }).click(); await page.getByRole('button', { name: /Bir kopyayı uyarla/ }).click(); await expect.poll(async () => (await scene(page)).canvas.w).toBe(1110); same(await pixels(page), a); expect((await state(page, 'projects')).length).toBe(1)
+  await page.getByRole('radio', { name: 'Serbest' }).first().click(); await page.getByRole('radio', { name: 'İtemSatış • Steam' }).click(); await page.getByRole('button', { name: /Bir kopyayı uyarla/ }).click(); await expect.poll(async () => (await scene(page)).canvas.w).toBe(1110); same(await pixels(page), a); expect((await state(page, 'projects')).length).toBe(2)
   await page.getByLabel('Teslimat biçimi').selectOption('manuel'); await expect(page.locator('[data-check=deliveryMismatch].review')).toBeVisible(); await page.getByRole('button', { name: 'Katmana git' }).first().click(); expect((await state(page, 'selection')).length).toBe(1)
 })
 test('kural dosyası: doğrula, farkı göster, uygula, geri dön', async ({ page }) => {

@@ -3,7 +3,11 @@ import { unzipSync } from 'fflate'
 import fs from 'node:fs'
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global { interface Window { SA: any } }
-export const open = async (page: Page) => { const errs: string[] = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => m.type() === 'error' && errs.push(m.text())); await page.goto('/'); await expect(page.getByTestId('stage')).toBeVisible({ timeout: 30000 }); return errs }
+export const PASS = 'deneme-sifresi-1'
+/** İlk açılışta şifre belirler, sonrakilerde girer. */
+export const enter = async (page: Page, pass = PASS) => { const f = page.locator('.gate input[type=password]'); await expect(f.first()).toBeVisible(); for (const i of await f.all()) await i.fill(pass); await page.locator('.gate .pri').click(); await expect(page.getByTestId('stage')).toBeVisible({ timeout: 30000 }) }
+export const settled = (page: Page) => expect.poll(() => state(page, 'saved')).toBe('saved')
+export const open = async (page: Page) => { const errs: string[] = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => m.type() === 'error' && errs.push(m.text())); await page.goto('/'); await enter(page); return errs }
 export const scene = (page: Page) => page.evaluate(() => window.SA.store.get().scene)
 export const state = (page: Page, k: string) => page.evaluate(q => window.SA.store.get()[q], k)
 /** Tuval pikselini ekran noktasına çevirir. */

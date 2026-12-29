@@ -9,11 +9,13 @@ import { bandHeight } from '../engine/layout'
 import { importImage } from '../engine/assets'
 import { Btn, Color, I, Num, Row, Section, Seg, Slide, Toggle } from './controls'
 import type { BandDock, Props, SceneNode, Stop, XpFormat } from '../engine/types'
+import { LINES } from '../engine/template'
+import { metal, SCHEMES } from '../engine/schemes'
 import { Listing } from './Listing'
 
 function Quick() {
   const s = useStore(q => q.scene), d = s.data, [xp, setX] = useState<string | null>(null), [err, setErr] = useState(''), [st, setSt] = useState<string | null>(null), [serr, setSerr] = useState('')
-  const shown = d.amountCustom ?? formatXp(d.xp, d.format), body = Object.values(s.nodes).find(n => n.p.part === 'body'), linked = d.setCustom === null, sets = setText(s)
+  const shown = d.amountCustom ?? formatXp(d.xp, d.format), body = Object.values(s.nodes).find(n => n.p.part === 'body'), linked = d.setCustom === null, sets = setText(s), active = C.activeScheme(s)
   const onXp = (t: string) => { setX(t); const r = parseXp(t); if (r.ok) { setErr(''); C.setXp(r.value) } else setErr(r.error) }
   const onSets = (t: string) => { setSt(t); setSerr(C.setSets(t) ?? '') }
   return <section className="quick" aria-label="Hızlı düzenleme"><h2>Hızlı düzenleme</h2>
@@ -22,6 +24,10 @@ function Quick() {
     {(err || serr) && <p className="err" id="xpe" role="alert">{err || serr}</p>}
     {!err && !serr && linked && setsFor(d.xp, d.xpPerSet) === null && <p className="note">Tam set çıkmıyor ({d.xpPerSet} XP = 1 set). Set bölümü gizlendi, teslimat ortalandı.</p>}
     <Seg label="XP gösterimi" value={d.format} onChange={(v: XpFormat) => update(q => { q.data.format = v; q.data.amountCustom = null })} items={[['plain', formatXp(d.xp, 'plain')], ['dotted', formatXp(d.xp, 'dotted')], ['short', formatXp(d.xp, 'short')]]} />
+    <div className="cap sch">Renk kombinasyonu<b>{active?.name ?? 'Özel'}</b></div>
+    <div className="schemes" role="group" aria-label="Renk kombinasyonları">{SCHEMES.map(k => <button type="button" key={k.id} data-scheme={k.id} title={k.name} aria-label={`Renk kombinasyonu: ${k.name}`} aria-pressed={active?.id === k.id} className={active?.id === k.id ? 'on' : ''} onClick={() => C.applyScheme(k)}><i style={{ background: k.bg }} /><i style={{ background: k.brush }} /><i style={{ background: k.pack ?? '#141416' }} /><i style={{ background: k.band }} /></button>)}</div>
+    <div className="cap sch">Yazı arka planları</div>
+    <div className="bgs" role="group" aria-label="Yazı arka planları">{LINES.filter(l => s.nodes[l.text]).map(l => <button type="button" key={l.text} aria-pressed={C.lineOn(s, l.text)} aria-label={`${l.label} arka planı`} className={C.lineOn(s, l.text) ? 'on' : ''} onClick={() => C.setLineBg(l.text, !C.lineOn(s, l.text))}>{l.label}</button>)}{s.nodes.bandBg && <button type="button" aria-pressed={s.nodes.bandBg.visible} aria-label="Bant arka planı" className={s.nodes.bandBg.visible ? 'on' : ''} onClick={() => C.setBandBg(!s.nodes.bandBg.visible)}>BANT</button>}</div>
     <div className="packs"><span className="lbl">Paket</span>{C.PACKS.map(k => <button type="button" key={k.name} title={k.name} aria-label={`Paket rengi: ${k.name}`} className={(body?.p.tint ?? null) === k.body ? 'on' : ''} style={{ background: k.swatch }} onClick={() => C.applyPack(k)} />)}
       {body && <Color label="Paket" value={body.p.tint ?? null} clear="Kaynak" onChange={v => C.patchP([body.id], { tint: v }, 'tint')} />}</div>
     <Row label="Bant"><Seg label="Bant konumu" value={s.band.dock} onChange={(v: BandDock) => C.setDock(v)} items={[['bottom', 'Alt'], ['top', 'Üst'], ['hidden', 'Gizli'], ['free', 'Serbest']]} /></Row>
@@ -31,8 +37,6 @@ const Stops = ({ stops, onChange }: { stops: Stop[]; onChange: (s: Stop[], k: st
   <div className="bar" style={{ background: `linear-gradient(90deg,${[...stops].sort((a, b) => a.at - b.at).map(s => `${s.color} ${s.at * 100}%`).join(',')})` }} />
   {stops.map((s, i) => <div key={i} className="stop"><Color label={`Durak ${i + 1}`} value={s.color} onChange={v => onChange(stops.map((q, j) => j === i ? { ...q, color: v! } : q), 'st' + i)} /><Num label={`Durak ${i + 1} konumu`} unit="%" value={s.at * 100} min={0} max={100} digits={0} onChange={v => onChange(stops.map((q, j) => j === i ? { ...q, at: v / 100 } : q), 'sp' + i)} /><Btn icon={I.close} label={`Durak ${i + 1} sil`} disabled={stops.length <= 2} onClick={() => onChange(stops.filter((_, j) => j !== i), '')} /></div>)}
   <button type="button" className="link" onClick={() => onChange([...stops, { at: .5, color: '#FFFFFF' }], '')}>Durak ekle</button></div>
-/** Bir ana renkten metalik şerit gradyanı kurar. */
-export const metal = (hex: string): Stop[] => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255], f = (k: number, w: number) => '#' + c.map(v => Math.round(v * k + (255 - v * k) * w).toString(16).padStart(2, '0')).join('').toUpperCase(); return [f(.55, 0), f(.9, 0), f(1, .08), f(1, .5), f(.95, 0), f(.75, 0), f(1, .1), f(.7, 0)].map((color, i) => ({ at: i / 7, color })) }
 
 function TextPanel({ ids, n }: { ids: string[]; n: SceneNode }) {
   const s = useStore(q => q.scene), p = n.p, g = resolve(s).geo.get(n.id), P = (o: Partial<Props>, k = '') => C.patchP(ids, o, k), d = s.data
@@ -62,6 +66,12 @@ function TextPanel({ ids, n }: { ids: string[]; n: SceneNode }) {
     <Row label="Kontur"><Color label="Kontur" value={p.strokeColor ?? '#000000'} onChange={v => P({ strokeColor: v! }, 'sc')} /><Num label="Kontur kalınlığı" value={p.strokeWidth ?? 0} min={0} max={80} onChange={v => P({ strokeWidth: v }, 'sw')} /></Row>
   </Section>
 }
+function TextBg({ ids, n }: { ids: string[]; n: SceneNode }) {
+  const s = useStore(q => q.scene), line = ids.length === 1 ? LINES.find(l => l.text === n.id) : undefined, on = line ? C.lineOn(s, n.id) : !!n.p.bgOn, color = line ? s.nodes[line.brush]?.p.color : n.p.bgColor
+  return <Section title="Arka plan"><Toggle on={on} onChange={v => line ? C.setLineBg(n.id, v) : C.setTextBg(ids, v)}>Yazının arkasında fırça izi</Toggle>
+    {on && <Row label="Renk"><Color label="Arka plan" value={color ?? '#CC0303'} onChange={v => line ? C.setLineBgColor(n.id, v!) : C.patchP(ids, { bgColor: v! }, 'bgc')} /></Row>}
+    {on && (line ? <button type="button" className="link" onClick={() => C.selectNode(line.brush)}>Fırça katmanını düzenle</button> : <button type="button" className="link" onClick={() => C.patchP(ids, { bgSeed: Math.floor(Math.random() * 9999) })}>Yeni iz</button>)}</Section>
+}
 const Shadow = ({ p, P }: { p: Props; P: (o: Partial<Props>, k?: string) => void }) => <Section title="Gölge" open={!!p.shadowOpacity}>
   <Row label="Güç"><Slide label="Gölge gücü" value={p.shadowOpacity ?? 0} min={0} max={1} onChange={v => P({ shadowOpacity: v }, 'so')} /></Row><Row label="Renk"><Color label="Gölge" value={p.shadowColor ?? '#000000'} onChange={v => P({ shadowColor: v! }, 'shc')} /></Row>
   <Row label="Bulanıklık"><Slide label="Gölge bulanıklığı" value={p.shadowBlur ?? 0} min={0} max={80} step={1} digits={0} onChange={v => P({ shadowBlur: v }, 'shb')} /></Row><Row label="Kayma"><Num label="Gölge X" unit="X" value={p.shadowX ?? 0} onChange={v => P({ shadowX: v }, 'shx')} /><Num label="Gölge Y" unit="Y" value={p.shadowY ?? 0} onChange={v => P({ shadowY: v }, 'shy')} /></Row></Section>
@@ -75,7 +85,7 @@ function TypePanel({ ids, n }: { ids: string[]; n: SceneNode }) {
   const size = <Row label="Ölçü"><Num label="Genişlik" unit="G" digits={0} min={1} value={p.w ?? 0} onChange={v => P({ w: v }, 'w')} /><Num label="Yükseklik" unit="Y" digits={0} min={1} value={p.h ?? 0} onChange={v => P({ h: v }, 'h')} /></Row>
   const foils = Object.values(s.nodes).filter(m => m.type === 'foilPart').map(m => m.id)
   switch (n.type) {
-    case 'text': return <><TextPanel ids={ids} n={n} /><Shadow p={p} P={P} /></>
+    case 'text': return <><TextBg ids={ids} n={n} /><TextPanel ids={ids} n={n} /><Shadow p={p} P={P} /></>
     case 'logo': return <><Section title="Logo">{!p.assetId && <><Row label="Renk"><Color label="Logo rengi" value={p.color!} onChange={v => P({ color: v! }, 'col')} /></Row><Row label="Biçim"><Seg label="Logo biçimi" value={p.logo!} onChange={v => P({ logo: v })} items={[['steam-disc', 'Daire'], ['steam-arm', 'Kol']]} /></Row>{p.logo === 'steam-arm' && slide('Metalik geçiş', 'gloss', 0, 1)}</>}
       <div className="inline"><ImagePick label="Logoyu değiştir…" onPick={id => P({ assetId: id })} />{p.assetId && <button type="button" className="link" onClick={() => P({ assetId: undefined })}>Steam logosuna dön</button>}</div><p className="mut">Kaldırmak için katmanı gizle ya da sil. Marka kullanım hakkını kendin değerlendir.</p></Section><Shadow p={p} P={P} /></>
     case 'image': return <><Section title="Görsel">{size}<div className="inline"><ImagePick label="Görseli değiştir…" onPick={(id, w, h) => P({ assetId: id, h: p.w! * h / w })} /></div></Section><Shadow p={p} P={P} /></>

@@ -54,3 +54,4 @@ export const normalizeHex = (v: string): string | null => {
   let s = v.trim().replace(/^#/, ''); if (/^[0-9a-f]{3}$/i.test(s)) s = [...s].map(c => c + c).join('')
   return /^[0-9a-f]{6}$/i.test(s) ? '#' + s.toUpperCase() : null
 }
+export const mixHex = (a: string, b: string, t: number) => { const h = (s: string, i: number) => parseInt(s.slice(1 + i * 2, 3 + i * 2), 16); return '#' + [0, 1, 2].map(i => Math.round(lerp(h(a, i), h(b, i), t)).toString(16).padStart(2, '0')).join('') }

@@ -1,5 +1,5 @@
 import type { Mat, Rect, Scene, SceneNode, Props } from './types'
-import { apply, clamp, ID, inv, lerp, mapRect, matScale, mul, rgba, rng, trs, union } from './math'
+import { apply, clamp, ID, inv, mapRect, matScale, mul, rgba, rng, trs, union, mixHex } from './math'
 import { computeFrames, regions, resolveText, type Frame } from './layout'
 import { amountText } from './xp'
 import { drawText, layoutText, type TextGeom } from './text'
@@ -79,7 +79,6 @@ function drawLogo(x: X, n: SceneNode) {
   }
   x.save(); sh(true); x.translate(-w / 2, -h / 2); x.scale(w / 24, h / 24); x.fillStyle = p.color!; x.fill(new Path2D(STEAM)); x.restore(); sh(false)
 }
-const mixHex = (a: string, b: string, t: number) => { const h = (s: string, i: number) => parseInt(s.slice(1 + i * 2, 3 + i * 2), 16); return '#' + [0, 1, 2].map(i => Math.round(lerp(h(a, i), h(b, i), t)).toString(16).padStart(2, '0')).join('') }
 function drawShape(x: X, n: SceneNode, f?: Frame) {
   const p = n.p, w = f?.w ?? p.w!, h = f?.h ?? p.h!, sh = shadower(x, p)
   x.beginPath()
@@ -162,7 +161,9 @@ function drawShadow(x: X, r: Resolved, n: SceneNode) {
 export function drawLeaf(x: X, r: Resolved, id: string, q = 1) {
   const n = r.scene.nodes[id], p = n.p
   switch (n.type) {
-    case 'text': drawText(x, r.geo.get(id)!, p, shadower(x, p)); break
+    case 'text':
+      if (p.bgOn) { const g = r.geo.get(id)!.ink, bw = g.w + g.h * .42, bh = g.h * 1.34, { c, k } = brushTexture(id, { w: bw, h: bh, color: p.bgColor ?? '#CC0303', seed: p.bgSeed ?? 21, roughness: 1, lean: -bh * .1 }); x.drawImage(c, g.x + g.w / 2 - bw / 2 - BRUSH_PAD, g.y + g.h / 2 - bh / 2 - BRUSH_PAD, c.width / k, c.height / k) }
+      drawText(x, r.geo.get(id)!, p, shadower(x, p)); break
     case 'logo': drawLogo(x, n); break
     case 'image': { const im = imageOf(p.assetId), sh = shadower(x, p); if (im) { sh(true); x.drawImage(im, -p.w! / 2, -p.h! / 2, p.w!, p.h!); sh(false) } break }
     case 'background': {

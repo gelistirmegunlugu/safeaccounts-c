@@ -1,0 +1,54 @@
+import { expect, test } from '@playwright/test'
+import { enter, open, PASS, pixels, same, save, scene, settled, state } from './helpers'
+const bgBtn = (p: import('@playwright/test').Page, n: string) => p.getByRole('button', { name: `${n} arka planı` })
+test('yazı zeminleri açılıp kapanır, yazı okunur kalır ve tam geri döner', async ({ page }) => {
+  await open(page); const a = await pixels(page), readable = () => page.evaluate(() => { const S = window.SA, s = S.store.get().scene, c = S.schemes.contrast, bg = s.nodes.background.p.color; return [['steamText', 'brush-steam'], ['steamIcon', 'brush-steam'], ['levelText', 'brush-level'], ['raiseText', 'brush']].map(([t, b]) => c(s.nodes[t].p.color, s.nodes[b]?.visible ? s.nodes[b].p.color : bg)) })
+  await bgBtn(page, 'YÜKSELT!').click(); expect((await scene(page)).nodes.brush.visible).toBe(false); for (const v of await readable()) expect(v).toBeGreaterThan(3)
+  await bgBtn(page, 'YÜKSELT!').click(); same(await pixels(page), a)
+  for (const n of ['STEAM', 'SEVİYENİ']) await bgBtn(page, n).click(); for (const v of await readable()) expect(v).toBeGreaterThan(3)
+  expect(await page.evaluate(() => window.SA.overflowing(window.SA.store.get().scene).map((o: { id: string }) => o.id))).toEqual([])
+  for (const n of ['STEAM', 'SEVİYENİ']) await bgBtn(page, n).click(); same(await pixels(page), a)
+  await bgBtn(page, 'Bant').click(); expect((await scene(page)).nodes.delivery.p.color).toBe('#000000'); await bgBtn(page, 'Bant').click(); same(await pixels(page), a)
+  await page.locator('[data-layer="levelText"]').click(); await page.getByText('Yazının arkasında fırça izi').click(); await page.getByLabel('Arka plan HEX').fill('#1746D1'); expect((await scene(page)).nodes['brush-level'].p.color).toBe('#1746D1')
+  await page.getByLabel('Öğe ekle').click(); await page.locator('.menu').getByRole('button', { name: 'Metin', exact: true }).click(); await page.getByText('Yazının arkasında fırça izi').click(); const id = (await state(page, 'selection'))[0], n = (await scene(page)).nodes[id]; expect([n.p.bgOn, n.p.color]).toEqual([true, '#FFFFFF'])
+})
+test('10 renk kombinasyonu: okunur, tek geri alma, yazı ve konum değişmez, sarıya tam dönüş', async ({ page }) => {
+  await open(page); const a = await pixels(page), ids = await page.locator('[data-scheme]').evaluateAll(l => l.map(e => (e as HTMLElement).dataset.scheme!)); expect(ids).toHaveLength(10)
+  const geo = () => page.evaluate(() => JSON.stringify(Object.values(window.SA.store.get().scene.nodes).map((n: any) => [n.id, n.x, n.y, n.scale, n.p.text, n.visible]))), g0 = await geo()
+  for (const id of ids) {
+    await page.locator(`[data-scheme="${id}"]`).click(); await expect(page.locator(`[data-scheme="${id}"]`)).toHaveAttribute('aria-pressed', 'true'); expect(await geo()).toBe(g0)
+    const r = await page.evaluate(() => { const S = window.SA, n = S.store.get().scene.nodes, c = (t: string, b: string) => S.schemes.contrast(n[t].p.color, n[b].p.color), pack = { p: { color: n['foil-body'].p.tint ?? '#141416' } }; return { steam: c('steamText', 'background'), level: c('levelText', 'background'), raise: c('raiseText', 'brush'), band: c('delivery', 'bandBg'), bolt: c('bolt', 'bandBg'), amount: S.schemes.contrast(n.amount.p.color, pack.p.color), brush: c('brush', 'background') } })
+    for (const [k, v] of Object.entries(r)) expect(v, `${id} ${k}`).toBeGreaterThan(k === 'brush' ? 1.4 : 3)
+  }
+  await page.locator('[data-scheme="mor"]').click(); const n = (await state(page, 'past')).length; await page.locator('[data-scheme="sari"]').click(); expect((await state(page, 'past')).length).toBe(n + 1); same(await pixels(page), a, 6, 60000)
+  // Zeminler açıkken de kombinasyon okunur kalır
+  for (const l of ['STEAM', 'SEVİYENİ']) await bgBtn(page, l).click()
+  for (const id of ids) { await page.locator(`[data-scheme="${id}"]`).click(); const r = await page.evaluate(() => { const S = window.SA, n = S.store.get().scene.nodes; return [['steamText', 'brush-steam'], ['levelText', 'brush-level'], ['raiseText', 'brush']].map(([t, b]) => S.schemes.contrast(n[t].p.color, n[b].p.color)) }); for (const v of r) expect(v, id).toBeGreaterThan(3) }
+})
+test('projeler ayrı ayrı otomatik kaydedilir, kapatıp açınca durur', async ({ page }) => {
+  await open(page); await page.getByTestId('xp').fill('8000'); await expect.poll(async () => (await state(page, 'projects')).length).toBe(1)
+  await page.getByTestId('project-menu').click(); await page.getByRole('button', { name: 'Yeni proje' }).click(); await expect.poll(async () => (await state(page, 'projects')).length).toBe(2); await page.getByTestId('xp').fill('1000'); await page.waitForTimeout(1500); await settled(page)
+  await page.reload(); await enter(page); expect((await scene(page)).data.xp).toBe(1000); await page.getByRole('button', { name: 'Projeler', exact: true }).click(); const L = page.locator('[data-list=projects] > div'); await expect(L).toHaveCount(2); await expect(L.first()).toContainText('Açık')
+  await L.nth(1).locator('button').first().click(); await expect.poll(async () => (await scene(page)).data.xp).toBe(8000); expect((await state(page, 'projects')).map((p: any) => p.scene.data.xp).sort()).toEqual([1000, 8000])
+  await page.getByLabel(/: kopyala/).first().click(); await expect(L).toHaveCount(3); await page.getByLabel(/adını değiştir/).first().click(); await page.getByLabel('Kayıt adı').fill('Kampanya'); await page.keyboard.press('Enter'); await expect(L.filter({ hasText: 'Kampanya' })).toHaveCount(1)
+  page.once('dialog', d => d.accept()); await page.getByLabel('Kampanya: sil').click(); await expect(L).toHaveCount(2)
+  await page.getByTestId('export').click(); await page.getByTestId('export-preview').waitFor(); await save(page, () => page.getByTestId('download').click()); await expect(page.locator('[data-list=exports] > div')).toHaveCount(1); await page.waitForTimeout(600); await page.reload(); await enter(page); expect((await state(page, 'exports')).length).toBe(1); expect((await state(page, 'projects')).length).toBe(2)
+})
+test('şifre: yanlış girilmez, kayıt şifreli durur, değişir, eski açık kayıt korunur', async ({ page }) => {
+  // Şifre özelliğinden önce kaydedilmiş veri
+  await page.goto('/'); await page.locator('.gate input').first().waitFor()
+  await page.evaluate(async () => { const s = window.SA.createYellowScene(); s.data.xp = 7000; const db: IDBDatabase = await new Promise(ok => { const r = indexedDB.open('safeaccounts-editor', 1); r.onsuccess = () => ok(r.result) }); await new Promise<void>(ok => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put({ name: 'Eski', scene: s }, 'current'); t.objectStore('kv').put([{ id: 'p_1', name: 'Eski kopya', at: 5, scene: s, thumb: '' }], 'projects'); t.oncomplete = () => ok() }); db.close() })
+  await page.reload(); const f = page.locator('.gate input[type=password]'); await f.nth(0).fill('kisa'); await f.nth(1).fill('kisa'); await page.locator('.gate .pri').click(); await expect(page.getByRole('alert')).toContainText('en az 8'); await f.nth(0).fill(PASS); await f.nth(1).fill('baska-sifre'); await page.locator('.gate .pri').click(); await expect(page.getByRole('alert')).toContainText('aynı değil')
+  await enter(page); expect((await scene(page)).data.xp).toBe(7000); await expect.poll(async () => (await state(page, 'projects')).map((p: any) => p.name).sort()).toEqual(['Eski', 'Eski kopya']); await page.waitForTimeout(600)
+  const raw = await page.evaluate(async () => { const db: IDBDatabase = await new Promise(ok => { const r = indexedDB.open('safeaccounts-editor', 1); r.onsuccess = () => ok(r.result) }); const get = (q: (o: IDBObjectStore) => IDBRequest) => new Promise<any>(ok => { const r = q(db.transaction('kv').objectStore('kv')); r.onsuccess = () => ok(r.result) }); const k = await get(o => o.getAllKeys()), v = await get(o => o.getAll()); return k.map((x: string, i: number) => [x, v[i].enc === 1 && !v[i].scene && !Array.isArray(v[i])]) }); expect(raw.filter(([k, e]: [string, boolean]) => k !== 'lock' && !e)).toEqual([]); expect(raw.length).toBeGreaterThan(2)
+  await page.getByTestId('project-menu').click(); await page.getByRole('button', { name: 'Şifreyi değiştir…' }).click(); await page.getByLabel('Şu anki şifre').fill('yanlis-sifre'); await page.getByLabel('Yeni şifre', { exact: true }).fill('yeni-deneme-2'); await page.getByLabel('Yeni şifre (tekrar)').fill('yeni-deneme-2'); await page.getByRole('button', { name: 'Değiştir', exact: true }).click(); await expect(page.getByRole('alert')).toContainText('yanlış'); await page.getByLabel('Şu anki şifre').fill(PASS); await page.getByRole('button', { name: 'Değiştir', exact: true }).click(); await expect(page.getByText('Şifre değişti.')).toBeVisible()
+  await page.getByTestId('project-menu').click(); await page.getByRole('button', { name: 'Kilitle', exact: true }).click(); const g = page.locator('.gate input[type=password]'); await expect(g).toHaveCount(1); await g.fill(PASS); await page.locator('.gate .pri').click(); await expect(page.getByRole('alert')).toContainText('yanlış'); await expect(page.getByTestId('stage')).toHaveCount(0); await enter(page, 'yeni-deneme-2'); expect((await scene(page)).data.xp).toBe(7000)
+})
+test('tam yedek boş profile yüklenir', async ({ page, browser }) => {
+  await open(page); await page.getByTestId('xp').fill('8000'); await page.getByTestId('add-image').setInputFiles('assets/card.png'); await expect.poll(async () => (await state(page, 'selection')).length).toBe(1); await page.waitForTimeout(1500); const a = await pixels(page)
+  await page.getByTestId('project-menu').click(); const f = await save(page, () => page.getByRole('button', { name: 'Tümünü yedekle' }).click()); expect(f.name).toMatch(/\.safeyedek$/)
+  const c = await browser.newContext(), q = await c.newPage(); await q.goto(page.url()); await enter(q, 'baska-cihaz-9'); await q.getByTestId('open-project').setInputFiles({ name: 'y.safeyedek', mimeType: 'application/zip', buffer: f.data }); await expect(q.getByText(/Yedek yüklendi/)).toBeVisible(); await q.getByRole('button', { name: 'Projeler', exact: true }).click(); await q.locator('[data-list=projects] button').first().click(); await expect.poll(async () => (await scene(q)).data.xp).toBe(8000); same(await pixels(q), a, 6, 60000); await c.close()
+})
+test('çalışma alanı siyah tasarımdan ayrışır ve seçim kalır', async ({ page }) => {
+  await open(page); const bg = () => page.locator('main').evaluate(e => getComputedStyle(e).backgroundColor), a = await pixels(page); expect(await bg()).toBe('rgb(115, 121, 132)'); await page.getByLabel('Çalışma alanı: Açık').click(); expect(await bg()).toBe('rgb(223, 227, 233)'); same(await pixels(page), a); await page.waitForTimeout(500); await page.reload(); await enter(page); expect(await bg()).toBe('rgb(223, 227, 233)')
+})

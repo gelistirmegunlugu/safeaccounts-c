@@ -1,11 +1,12 @@
 import { cancel, commit, begin, get, replaceScene, set, toast, update } from './store'
 import type { NodeType, Props, Scene, SceneNode, Slot, BandDock } from '../engine/types'
-import { createYellowScene, mk } from '../engine/template'
+import { createYellowScene, LINES, lineBrush, mk } from '../engine/template'
 import { parentMatrix, resolve, textOf, worldBounds } from '../engine/render'
 import { apply, decompose, inv, mapRect, mul, trs, union } from '../engine/math'
 import { regions, BASE_H, BASE_W } from '../engine/layout'
 import { importImage } from '../engine/assets'
 import { setsFor } from '../engine/xp'
+import { contrast, metal, readable, SCHEMES, shadowOf, type Scheme } from '../engine/schemes'
 export const uid = (p = 'n') => p + '_' + Math.random().toString(36).slice(2, 9)
 const SHARED: Slot[] = ['headline', 'product', 'free']
 export const parentOf = (s: Scene, id: string): string | null => Object.values(s.nodes).find(n => n.children?.includes(id))?.id ?? null
@@ -146,6 +147,52 @@ export const PACKS: Preset[] = [
   { name: 'Kobalt', body: '#1746D1', swatch: '#1746D1', amount: '#FFE600', unit: '#FFFFFF' }, { name: 'Açık gümüş', body: '#D5D9DE', swatch: '#D5D9DE', amount: '#C40012', unit: '#101012' }, { name: 'Mor', body: '#6D28D9', swatch: '#6D28D9', amount: '#FFE600', unit: '#FFFFFF' },
 ]
 export const applyPack = (k: Preset) => update(d => { const b = Object.values(d.nodes).find(n => n.p.part === 'body'); if (b) b.p.tint = k.body; if (d.nodes.amount) d.nodes.amount.p.color = k.amount; if (d.nodes.unit) d.nodes.unit.p.color = k.unit })
+
+// ---------- Renk kombinasyonları ve yazı zeminleri ----------
+const BAND_TEXT = ['setNumber', 'setLabel', 'separator', 'delivery']
+const ground = (s: Scene) => { const p = Object.values(s.nodes).find(n => n.type === 'background')?.p; return p?.fill === 'linear' || p?.fill === 'radial' ? p.stops?.[0]?.color ?? '#FFFFFF' : p?.color ?? '#FFFFFF' }
+export const lineOn = (s: Scene, text: string) => { const l = LINES.find(x => x.text === text)!; return !!s.nodes[l.brush]?.visible }
+/** Zemin değişince yazı okunur kalır; geri alınınca eski rengine döner. */
+function recolor(d: Scene, ids: readonly string[], on: string, wish: string[], keep = false) {
+  for (const id of ids) { const p = d.nodes[id]?.p; if (!p) continue; const was = p.color!, back = p.altColor, next = keep && contrast(was, on) >= 3 ? was : back && contrast(back, on) >= 3 ? back : readable(on, [was, ...wish], 4.5); if (next !== was) { p.altColor = was; p.color = next } }
+}
+export function setLineBg(text: string, on: boolean) {
+  const l = LINES.find(x => x.text === text)!
+  update(d => {
+    const t = d.nodes[l.text]; if (!t) return
+    const bg = ground(d), ids = [l.text, ...l.also]
+    if (on) {
+      if (!d.nodes[l.brush]) {
+        const main = d.nodes.brush?.p.color ?? '#CC0303', ink = d.nodes['accent-left-1']?.p.color ?? '#000000'
+        const n = lineBrush(l.brush, l.brush === 'brush-level' ? ink : main), o = createYellowScene().nodes[l.text]
+        n.x += t.x - o.x; n.y += t.y - o.y; n.slot = t.slot; d.nodes[n.id] = n
+        const list = listOf(d, l.text), at = LINES.flatMap(q => [q.text, ...q.also]).map(i => list.indexOf(i)).filter(i => i >= 0); list.splice(l.brush === 'brush' ? list.indexOf(l.text) : Math.min(...at), 0, n.id)
+      }
+      const b = d.nodes[l.brush]; b.visible = true; recolor(d, ids, b.p.color!, contrast(bg, b.p.color!) > 8 ? [bg, '#FFFFFF', '#000000'] : ['#FFFFFF', '#000000'])
+    } else { if (d.nodes[l.brush]) d.nodes[l.brush].visible = false; recolor(d, ids, bg, [d.nodes['accent-left-1']?.p.color ?? '#000000']) }
+  })
+}
+export const setLineBgColor = (text: string, color: string) => update(d => { const l = LINES.find(x => x.text === text)!, b = d.nodes[l.brush]; if (!b) return; b.p.color = color; recolor(d, [l.text, ...l.also], color, ['#FFFFFF', '#000000'], true) }, 'lbg' + text)
+export const setBandBg = (on: boolean) => update(d => { const b = d.nodes.bandBg; if (!b) return; b.visible = on; const c = on ? b.p.color! : ground(d); recolor(d, BAND_TEXT, c, ['#000000']); recolor(d, ['bolt'], c, [d.nodes.brush?.p.color ?? '#CC0303']) })
+/** Başlık dışındaki yazıların zemini yazıyla birlikte taşınır. */
+export const setTextBg = (ids: string[], on: boolean) => update(d => { for (const id of ids) { const p = d.nodes[id]?.p; if (!p) continue; p.bgOn = on; p.bgColor ??= d.nodes.brush?.p.color ?? '#CC0303'; if (on) recolor(d, [id], p.bgColor, ['#FFFFFF']); else if (p.altColor) { const c = p.color; p.color = p.altColor; p.altColor = c } } })
+export const applyScheme = (k: Scheme) => update(d => {
+  const base = createYellowScene().nodes
+  // Tanınan bütün katmanlar önce şablon rengine döner, sonra kombinasyon uygulanır. Yazılar, konumlar ve açık zeminler değişmez.
+  for (const [id, o] of Object.entries(base)) { const n = d.nodes[id]; if (!n) continue; for (const f of ['color', 'tint', 'frameTint', 'stops', 'fill'] as const) if (o.p[f] !== undefined) Object.assign(n.p, { [f]: structuredClone(o.p[f]) }); delete n.p.altColor }
+  const col = (id: string, color: string, alt?: string) => { const p = d.nodes[id]?.p; if (p) { p.color = color; if (alt && alt !== color) p.altColor = alt } }
+  col('background', k.bg); col('pattern', k.dots); col('shadow', shadowOf(k))
+  for (const l of LINES) { const lvl = l.text === 'levelText', brush = lvl ? k.ink : k.brush, over = lvl ? readable(brush, [k.bg], 4) : k.onBrush, on = lineOn(d, l.text); col(l.brush, brush); for (const i of [l.text, ...l.also]) col(i, on ? over : k.ink, on ? k.ink : over) }
+  for (const n of Object.values(d.nodes)) if (n.type === 'drop') n.p.color = k.ink
+  const body = Object.values(d.nodes).find(n => n.p.part === 'body'); if (body) body.p.tint = k.pack
+  if (k.stripes) for (const n of Object.values(d.nodes)) if (n.type === 'stripe') n.p.stops = metal(k.stripes)
+  col('amount', k.amount); col('unit', k.unit); col('bandBg', k.band)
+  const bandOn = d.nodes.bandBg?.visible ?? true
+  for (const i of BAND_TEXT) col(i, bandOn ? k.onBand : k.ink, bandOn ? k.ink : k.onBand); col('bolt', bandOn ? k.bolt : k.brush, bandOn ? k.brush : k.bolt)
+  // Kullanıcının eklediği yazılar yalnız okunmaz hâle geliyorsa değişir.
+  for (const n of Object.values(d.nodes)) if (n.type === 'text' && n.slot === 'free' && !base[n.id]) { if (n.p.bgOn) { n.p.bgColor = k.brush; n.p.color = k.onBrush; n.p.altColor = k.ink } else n.p.color = readable(k.bg, [n.p.color, k.ink], 2.5) }
+})
+export const activeScheme = (s: Scene) => { const c = (i: string) => s.nodes[i]?.p.color, body = Object.values(s.nodes).find(n => n.p.part === 'body'); return SCHEMES.find(k => k.bg === c('background') && k.dots === c('pattern') && k.band === c('bandBg') && k.amount === c('amount') && (body?.p.tint ?? null) === k.pack && (!s.nodes.brush || c('brush') === k.brush)) ?? null }
 
 // ---------- Tuval ----------
 export function resize(w: number, h: number) {

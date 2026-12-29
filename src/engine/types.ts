@@ -13,6 +13,8 @@ export interface Props {
   text?: string; bind?: Bind; font?: string; weight?: number; size?: number; fit?: 'box' | 'size'
   spacing?: number; slant?: number; lineHeight?: number; align?: 'left' | 'center' | 'right'; embolden?: number
   strokeColor?: string; strokeWidth?: number
+  /** Yazının kendi fırça zemini ve zemin açılıp kapanınca dönülecek öteki yazı rengi. */
+  bgOn?: boolean; bgColor?: string; bgSeed?: number; altColor?: string
   shadowColor?: string; shadowBlur?: number; shadowX?: number; shadowY?: number; shadowOpacity?: number
   candidates?: FontCandidate[]
   // logo / görsel

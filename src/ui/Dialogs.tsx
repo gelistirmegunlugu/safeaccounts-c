@@ -1,8 +1,9 @@
+import { PasswordDialog } from './Gate'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { produce } from 'immer'
-import { DEFAULT_RULES, get, replaceScene, set, toast, update, useStore, type GalleryItem } from '../state/store'
+import { DEFAULT_RULES, get, set, toast, update, useStore, type GalleryItem } from '../state/store'
 import { canEncode, encode, EXT, exportScene, hasAlpha, prepare, rasterize, verify, type OutType } from '../engine/export'
-import { addCurrent, addFile, bundle, claimName, download, itemBlob, slug, snapshot, thumbOf } from '../state/project'
+import { addCurrent, addFile, bundle, claimName, download, itemBlob, openScene, slug, snapshot, thumbOf } from '../state/project'
 import { formatXp, groupTr, parseXp, setsFor } from '../engine/xp'
 import { FONTS, FONT_SAMPLE, loadCustomFonts } from '../engine/fonts'
 import { putAsset } from '../engine/assets'
@@ -27,7 +28,7 @@ function ExportDialog() {
     const t = setTimeout(async () => { try { let c = raster.current!; if (type === 'image/jpeg' && alpha) { const m = document.createElement('canvas'); m.width = c.width; m.height = c.height; const x = m.getContext('2d')!; x.fillStyle = matte; x.fillRect(0, 0, m.width, m.height); x.drawImage(c, 0, 0); c = m } const blob = await encode(c, type, q); await verify(blob, scene.canvas.w, scene.canvas.h); if (!on) return; url = URL.createObjectURL(blob); setRes({ blob, url, w: c.width, h: c.height }); setBad('') } catch (e) { if (on) setBad((e as Error).message) } }, 120)
     return () => { on = false; clearTimeout(t); if (url) setTimeout(() => URL.revokeObjectURL(url), 4000) }
   }, [ready, type, q, matte, alpha, scene])
-  const go = () => { if (!res) return; const n = claimName(slug(name), EXT[type]); download(res.blob, n); toast(`${n} indirildi • ${res.w} × ${res.h} px • ${kb(res.blob.size)}`, 'ok'); close() }
+  const go = () => { if (!res) return; const n = claimName(slug(name), EXT[type]); download(res.blob, n); void snapshot('exports', n); toast(`${n} indirildi • ${res.w} × ${res.h} px • ${kb(res.blob.size)}`, 'ok'); close() }
   return <Modal title="Dışa aktar" onClose={close} foot={<><span className="mut grow">{res ? `${res.w} × ${res.h} px • ${kb(res.blob.size)}` : 'Hazırlanıyor…'}</span><button type="button" className="btn text pri" data-testid="download" disabled={!res || !!bad} onClick={go}>İndir</button></>}>
     <div className="exp"><div className="prev">{res ? <img src={res.url} alt="Nihai çıktı önizlemesi" data-testid="export-preview" /> : <div className="ph" style={{ aspectRatio: `${scene.canvas.w}/${scene.canvas.h}` }} />}</div>
       <div><Row label="Biçim"><Seg label="Dosya biçimi" value={type} onChange={setType} items={[['image/jpeg', 'JPG'], ['image/png', 'PNG'], ...(free && webp ? [['image/webp', 'WebP'] as [OutType, string]] : [])]} /></Row>
@@ -42,7 +43,7 @@ function BatchDialog() {
   const parsed = useMemo(() => raw.split(/[,;\n]+/).map(t => t.trim()).filter(Boolean).map(t => ({ t, r: parseXp(t) })), [raw]), ok = parsed.flatMap(p => p.r.ok ? [p.r.value] : []), bad = parsed.flatMap(p => p.r.ok ? [] : [`${p.t}: ${p.r.error}`])
   const variant = (xp: number) => produce(scene, d => { d.data.xp = xp; d.data.format = fmt; d.data.amountCustom = null; d.data.setCustom = null })
   useEffect(() => { let on = true; const t = setTimeout(async () => { for (const v of ok.slice(0, 60)) { const u = await thumbOf(variant(v), 220); if (!on) return; setT(o => ({ ...o, [v + fmt]: u })); await new Promise(r => setTimeout(r)) } }, 250); return () => { on = false; clearTimeout(t) } }, [raw, fmt, scene])
-  const go = async () => { try { setBusy(0); const z = await bundle(ok.map(v => ({ name: `steam-${v}xp-${scene.canvas.w}x${scene.canvas.h}`, blob: async () => { const r = await exportScene(variant(v), { type, quality: .92 }); return r.blob } })), type, setBusy); const n = claimName(`steam-toplu-${ok.length}`, 'zip'); download(z, n); toast(`${n} indirildi • ${ok.length} tasarım`, 'ok'); close() } catch (e) { err(e) } finally { setBusy(-1) } }
+  const go = async () => { try { setBusy(0); const z = await bundle(ok.map(v => ({ name: `steam-${v}xp-${scene.canvas.w}x${scene.canvas.h}`, blob: async () => { const r = await exportScene(variant(v), { type, quality: .92 }); return r.blob } })), type, setBusy); const n = claimName(`steam-toplu-${ok.length}`, 'zip'); download(z, n); toast(`${n} indirildi • ${ok.length} tasarım`, 'ok'); close(); for (const v of [...ok].reverse()) await snapshot('exports', `steam-${v}xp-${scene.canvas.w}x${scene.canvas.h}.${EXT[type]}`, variant(v)) } catch (e) { err(e) } finally { setBusy(-1) } }
   return <Modal wide title="Toplu tasarım üretimi" onClose={close} foot={<><span className="mut grow">{busy >= 0 ? `${busy + 1} / ${ok.length} çiziliyor…` : `${ok.length} bağımsız tasarım • ${scene.canvas.w} × ${scene.canvas.h} px`}</span><button type="button" className="btn text pri" disabled={!ok.length || busy >= 0} onClick={go}>ZIP indir</button></>}>
     <label className="fld">XP değerleri (virgülle ayır)<textarea data-testid="batch" rows={2} value={raw} onChange={e => setRaw(e.target.value)} /></label>
     <div className="inline"><Seg label="Toplu gösterim" value={fmt} onChange={setFmt} items={[['plain', '55000'], ['dotted', '55.000'], ['short', '55K']]} /><Seg label="Toplu biçim" value={type} onChange={setType} items={[['image/jpeg', 'JPG'], ['image/png', 'PNG']]} /></div>
@@ -84,7 +85,7 @@ function PreviewDialog() {
 function ReturnDialog() {
   const s = useStore(q => q.scene), R = useStore(q => q.rules.image.recommended)
   const keep = () => { update(d => { d.profile = 'itemsatis' }); close() }
-  const copy = async () => { const n = get().name; try { await snapshot('projects'); replaceScene(produce(get().scene, d => { d.profile = 'itemsatis'; d.canvas = { w: R.width, h: R.height }; d.lockAspect = true })); set({ name: `${n} (${R.width}×${R.height})`, dialog: null }); toast('Kopya uyarlandı. Özgün tasarım Projeler listesinde.', 'ok') } catch (e) { err(e) } }
+  const copy = async () => { const n = get().name; try { await openScene(`${n} (${R.width}×${R.height})`, produce(get().scene, d => { d.profile = 'itemsatis'; d.canvas = { w: R.width, h: R.height }; d.lockAspect = true })); set({ dialog: null }); toast('Kopya uyarlandı. Özgün tasarım Projeler listesinde.', 'ok') } catch (e) { err(e) } }
   return <Modal title="İtemSatış profiline dön" onClose={close}><p>Tuvalin {s.canvas.w} × {s.canvas.h} px. İlan formunun önerisi {R.width} × {R.height} px. Bu yalnızca bir öneridir, iki seçenekte de katmanların korunur.</p><div className="choices"><button type="button" onClick={keep}><b>Mevcut boyutu koru</b><span>Tasarım {s.canvas.w} × {s.canvas.h} px kalır.</span></button><button type="button" onClick={copy}><b>Bir kopyayı uyarla</b><span>Özgün saklanır, kopya {R.width} × {R.height} px olur.</span></button></div></Modal>
 }
 function FontsDialog() {
@@ -96,5 +97,5 @@ function FontsDialog() {
     <h3>Font yükle</h3><label className="toggle"><input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} /><span />Bu fontu kullanma ve proje dosyasında taşıma iznim var</label><div className="inline"><button type="button" className="btn text" disabled={!ok} onClick={() => file.current?.click()}>Dosya seç…</button><input ref={file} hidden type="file" data-testid="font-file" accept=".ttf,.otf,.woff,.woff2" onChange={e => { void load(e.target.files?.[0]); e.target.value = '' }} /></div></Modal>
 }
 export function Dialogs() {
-  switch (useStore(s => s.dialog)) { case 'export': return <ExportDialog />; case 'batch': return <BatchDialog />; case 'listing': return <ListingDialog />; case 'rules': return <RulesDialog />; case 'preview': return <PreviewDialog />; case 'return': return <ReturnDialog />; case 'fonts': return <FontsDialog />; default: return null }
+  switch (useStore(s => s.dialog)) { case 'export': return <ExportDialog />; case 'batch': return <BatchDialog />; case 'listing': return <ListingDialog />; case 'rules': return <RulesDialog />; case 'preview': return <PreviewDialog />; case 'return': return <ReturnDialog />; case 'fonts': return <FontsDialog />; case 'password': return <PasswordDialog onClose={close} />; default: return null }
 }

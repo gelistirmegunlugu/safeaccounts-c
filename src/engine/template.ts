@@ -10,6 +10,18 @@ export function pathBox(d: string) {
 }
 export const STRIPE_STOPS = () => J.productGroup.stripeGradient.map((color, i, a) => ({ at: i / (a.length - 1), color }))
 const mid = (b: number[]) => ({ x: b[0] + b[2] / 2, y: b[1] + b[3] / 2 })
+/** Başlık satırları ve ayrı katman olarak duran fırça zeminleri. */
+export const LINES = [
+  { text: 'steamText', brush: 'brush-steam', label: 'STEAM', also: ['steamIcon'] },
+  { text: 'levelText', brush: 'brush-level', label: 'SEVİYENİ', also: [] as string[] },
+  { text: 'raiseText', brush: 'brush', label: 'YÜKSELT!', also: [] as string[] },
+] as const
+export function lineBrush(id: string, color: string): SceneNode {
+  const H = J.headline, slot = { slot: 'headline' as Slot }, p = { color, roughness: 1 }
+  if (id === 'brush-steam') return mk(id, 'STEAM fırçası', 'brush', { ...p, w: 610, h: 172, lean: -16, seed: 29 }, { x: 330, y: 135, rotation: -1.2, ...slot })
+  if (id === 'brush-level') return mk(id, 'SEVİYENİ fırçası', 'brush', { ...p, w: 624, h: 206, lean: -20, seed: 47 }, { x: 330, y: 303, rotation: H.middleAngleDeg, ...slot })
+  return mk('brush', 'Kırmızı fırça', 'brush', { ...p, w: H.brushBox.width, h: H.brushBox.height, lean: H.brushBox.lean, seed: 11 }, { x: H.brushBox.center[0], y: H.brushBox.center[1], rotation: H.brushAngleDeg, ...slot })
+}
 export function createYellowScene(): Scene {
   const nodes: Record<string, SceneNode> = {}, add = (n: SceneNode) => { nodes[n.id] = n; return n.id }
   const B = J.contentBoxesXYWH, H = J.headline, G = J.productGroup, [px, py] = G.pivotInFoil, hl: { slot: Slot } = { slot: 'headline' }
