@@ -1,0 +1,3 @@
+Bu klasördeki bütün fontlar SIL Open Font License 1.1 altındadır.
+SA Vurgu: Anton'dan türetildi (İ ve Ü noktaları yuvarlatıldı). SA Grotesk 75/88/100: Mona Sans'ın sabit genişlikli kesimleridir.
+Türetilen fontlar da OFL 1.1 altındadır ve özgün projelerce onaylanmış sayılmaz. Üretim betiği: scripts/build_fonts.py

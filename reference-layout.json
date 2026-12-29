@@ -1,0 +1,292 @@
+{
+ "version": 1,
+ "canvas": {
+  "width": 1000,
+  "height": 640,
+  "bandHeight": 91,
+  "bandDock": "bottom",
+  "unit": "px"
+ },
+ "background": {
+  "color": "#FFE203",
+  "halftone": "#F28C00",
+  "halftoneCenter": [
+   760,
+   260
+  ],
+  "halftoneOpacity": 0.85
+ },
+ "contentBoxesXYWH": {
+  "steamIcon": [
+   60,
+   40,
+   130,
+   130
+  ],
+  "steamText": [
+   203,
+   64,
+   328,
+   90
+  ],
+  "levelText": [
+   34,
+   173,
+   520,
+   175
+  ],
+  "brushBounds": [
+   10,
+   328,
+   566,
+   214
+  ],
+  "raiseTextBounds": [
+   52,
+   348,
+   492,
+   173
+  ],
+  "setText": [
+   31,
+   561,
+   312,
+   60
+  ],
+  "separator": [
+   369,
+   561,
+   4,
+   63
+  ],
+  "bolt": [
+   397,
+   562,
+   39,
+   60
+  ],
+  "deliveryText": [
+   451,
+   561,
+   522,
+   60
+  ]
+ },
+ "headline": {
+  "top": "STEAM",
+  "middle": "SEVİYENİ",
+  "middleAngleDeg": -3.1,
+  "bottom": "YÜKSELT!",
+  "brushAngleDeg": -5.5,
+  "brushColor": "#CC0303",
+  "outline": "#000000",
+  "light": "#FFFFFF",
+  "bottomAngleDeg": -6,
+  "fonts": {
+   "steam": "Fira Sans Condensed",
+   "level": "SA Vurgu",
+   "raise": "SA Vurgu"
+  },
+  "spacing": {
+   "steam": 0.0,
+   "level": 0.004,
+   "raise": 0.012
+  },
+  "slant": {
+   "steam": 0,
+   "level": 10.5,
+   "raise": 15.5
+  }
+ },
+ "productGroup": {
+  "pivotInCanvas": [
+   745.5,
+   325
+  ],
+  "pivotInFoil": [
+   565,
+   696
+  ],
+  "clockwiseDegrees": 12.6,
+  "scale": 0.297,
+  "foil": {
+   "asset": "assets/foil.png",
+   "size": [
+    1130,
+    1392
+   ],
+   "bodyMaskPath": "M 82 270 Q 123 246 222 250 C 390 260 430 241 555 251 C 690 260 824 249 946 270 Q 1010 277 1051 301 L 1053 1240 Q 540 1249 78 1240 Z",
+   "featherPx": 3
+  },
+  "cards": {
+   "asset": "assets/card.png",
+   "size": [
+    1060,
+    1484
+   ],
+   "interiorRoundedRectXYWHR": [
+    102,
+    104,
+    855,
+    1284,
+    55
+   ],
+   "backToFront": [
+    {
+     "id": "gold",
+     "name": "Altın kart",
+     "center": [
+      434,
+      158
+     ],
+     "width": 640,
+     "angleDeg": -21.6,
+     "tint": "#F7AC16"
+    },
+    {
+     "id": "red",
+     "name": "Kırmızı kart",
+     "center": [
+      752,
+      124
+     ],
+     "width": 640,
+     "angleDeg": 11,
+     "tint": "#E3060F"
+    },
+    {
+     "id": "black",
+     "name": "Siyah kart",
+     "center": [
+      577,
+      71
+     ],
+     "width": 640,
+     "angleDeg": -2.4,
+     "tint": "#48608A"
+    }
+   ],
+   "logoCenterOnFrontCard": [
+    567,
+    492
+   ],
+   "logoDiameter": 812,
+   "clipPath": "M-900 -1200 H2100 V95 L1046 150 L1020 330 L1018 1200 L112 1200 L110 330 L84 150 L-900 95 Z"
+  },
+  "graphics": [
+   {
+    "id": "upper-left",
+    "name": "Üst sol şerit",
+    "path": "M109 478 Q203 350 370 262 L464 258 Q241 358 160 470 Q124 513 109 561 Z"
+   },
+   {
+    "id": "lower-left-a",
+    "name": "Alt sol şerit 1",
+    "path": "M341 854 Q214 906 151 984 Q119 1018 104 1047 L97 1113 Q125 1061 180 1007 Q262 933 341 854 Z"
+   },
+   {
+    "id": "lower-left-b",
+    "name": "Alt sol şerit 2",
+    "path": "M332 918 Q244 962 209 1020 Q182 1058 162 1092 Q201 1058 228 1028 Q283 979 332 918 Z"
+   },
+   {
+    "id": "lower-right-a",
+    "name": "Alt sağ şerit 1",
+    "path": "M1030 780 Q929 842 874 910 Q820 960 774 1008 Q839 964 913 923 Q977 888 1033 873 Z"
+   },
+   {
+    "id": "lower-right-b",
+    "name": "Alt sağ şerit 2",
+    "path": "M1035 908 Q932 937 840 1006 Q656 1117 400 1228 L589 1225 Q703 1134 842 1063 Q934 1003 1037 974 Z"
+   }
+  ],
+  "stripeGradient": [
+   "#A86400",
+   "#F0AE0A",
+   "#FFE224",
+   "#FFE95A",
+   "#F5B70C",
+   "#D98E02",
+   "#FFDB20",
+   "#E09A06"
+  ],
+  "amount": {
+   "raw": 55000,
+   "format": "shortExact",
+   "color": "#FFE600",
+   "boxXYWH": [
+    147,
+    380,
+    891,
+    356
+   ],
+   "angleDeg": -12.6,
+   "candidates": [
+    {
+     "font": "SA Grotesk 88",
+     "spacing": -0.022,
+     "slant": 15
+    },
+    {
+     "font": "SA Grotesk 75",
+     "spacing": -0.02,
+     "slant": 12
+    },
+    {
+     "font": "SA Vurgu",
+     "spacing": -0.028,
+     "slant": 10
+    }
+   ]
+  },
+  "unit": {
+   "text": "XP",
+   "color": "#FFFFFF",
+   "boxXYWH": [
+    313,
+    756,
+    537,
+    298
+   ],
+   "angleDeg": -12.6,
+   "font": "SA Grotesk 88",
+   "spacing": -0.04,
+   "slant": 13
+  },
+  "glintsXYRadius": [
+   [
+    878,
+    294,
+    250
+   ],
+   [
+    748,
+    1075,
+    200
+   ]
+  ]
+ },
+ "defaults": {
+  "xpPerSet": 100,
+  "autoSets": true,
+  "deliveryLabel": "7/24 OTOMATİK TESLİMAT"
+ },
+ "sizes": [
+  [
+   1000,
+   640
+  ],
+  [
+   1000,
+   527
+  ],
+  [
+   1000,
+   747
+  ],
+  [
+   950,
+   710
+  ]
+ ]
+}

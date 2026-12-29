@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "canvas": {
+    "width": 1110,
+    "height": 750,
+    "bandHeight": 107,
+    "bandDock": "bottom",
+    "unit": "px"
+  },
+  "background": {
+    "color": "#FFDD00",
+    "halftone": "#F06400",
+    "halftoneCenter": [
+      843,
+      308
+    ],
+    "halftoneOpacity": 0.59
+  },
+  "contentBoxesXYWH": {
+    "steamIcon": [
+      67,
+      60,
+      144,
+      144
+    ],
+    "steamText": [
+      225,
+      86,
+      364,
+      100
+    ],
+    "levelText": [
+      38,
+      208,
+      577,
+      194
+    ],
+    "brushBounds": [
+      11,
+      380,
+      639,
+      240
+    ],
+    "raiseTextBounds": [
+      58,
+      403,
+      553,
+      194
+    ],
+    "setText": [
+      34,
+      659,
+      346,
+      67
+    ],
+    "separator": [
+      410,
+      658,
+      4,
+      76
+    ],
+    "bolt": [
+      441,
+      658,
+      43,
+      70
+    ],
+    "deliveryText": [
+      501,
+      659,
+      578,
+      67
+    ]
+  },
+  "headline": {
+    "top": "STEAM",
+    "middle": "SEVİYENİ",
+    "middleAngleDeg": -2,
+    "bottom": "YÜKSELT!",
+    "brushAngleDeg": -5.5,
+    "brushColor": "#D60908",
+    "outline": "#080808",
+    "light": "#FFFFFF"
+  },
+  "productGroup": {
+    "pivotInCanvas": [
+      840,
+      391
+    ],
+    "pivotInFoil": [
+      565,
+      696
+    ],
+    "clockwiseDegrees": 10.5,
+    "scale": 0.311,
+    "foil": {
+      "asset": "assets/foil.png",
+      "size": [
+        1130,
+        1392
+      ],
+      "bodyMaskPath": "M 82 270 Q 123 246 222 250 C 390 260 430 241 555 251 C 690 260 824 249 946 270 Q 1010 277 1051 301 L 1053 1240 Q 540 1249 78 1240 Z",
+      "featherPx": 3
+    },
+    "cards": {
+      "asset": "assets/card.png",
+      "size": [
+        1060,
+        1484
+      ],
+      "interiorRoundedRectXYWHR": [
+        102,
+        104,
+        855,
+        1284,
+        55
+      ],
+      "backToFront": [
+        {
+          "id": "gold",
+          "center": [
+            355,
+            160
+          ],
+          "width": 616,
+          "angleDeg": -20,
+          "tint": "#F7AC16"
+        },
+        {
+          "id": "red",
+          "center": [
+            748,
+            160
+          ],
+          "width": 616,
+          "angleDeg": 13,
+          "tint": "#D20610"
+        },
+        {
+          "id": "black",
+          "center": [
+            551,
+            42
+          ],
+          "width": 630,
+          "angleDeg": 0,
+          "tint": null
+        }
+      ],
+      "logoCenterOnFrontCard": [
+        530,
+        362
+      ],
+      "logoDiameter": 468
+    },
+    "graphics": [
+      {
+        "id": "upper-left",
+        "path": "M89 392 L368 249 L510 249 L89 433 Z M89 463 L332 354 L89 506 Z"
+      },
+      {
+        "id": "lower-left",
+        "path": "M80 993 L404 790 L82 930 Z M91 1046 L296 872 L92 1008 Z"
+      },
+      {
+        "id": "lower-right",
+        "path": "M1049 706 L752 966 L1049 816 Z M1049 921 L796 1018 L1049 861 Z"
+      }
+    ],
+    "stripeGradient": [
+      "#C78600",
+      "#FFE541",
+      "#FFF7B5",
+      "#EAA600"
+    ],
+    "amount": {
+      "raw": 55000,
+      "format": "shortExact",
+      "color": "#FFDF00",
+      "boxXYWH": [
+        140,
+        325,
+        850,
+        371
+      ],
+      "angleDeg": -10.5
+    },
+    "unit": {
+      "text": "XP",
+      "color": "#FFFFFF",
+      "boxXYWH": [
+        244,
+        729,
+        642,
+        302
+      ],
+      "angleDeg": -10.5
+    },
+    "glintsXYRadius": [
+      [
+        917,
+        244,
+        129
+      ],
+      [
+        730,
+        1093,
+        122
+      ]
+    ]
+  },
+  "defaults": {
+    "xpPerSet": 100,
+    "autoSets": true,
+    "deliveryLabel": "7/24 OTOMATİK TESLİMAT"
+  },
+  "sizes": [
+    [
+      1110,
+      750
+    ],
+    [
+      1000,
+      640
+    ],
+    [
+      555,
+      380
+    ],
+    [
+      1000,
+      527
+    ],
+    [
+      1000,
+      747
+    ],
+    [
+      950,
+      710
+    ]
+  ]
+}
